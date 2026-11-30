@@ -1699,6 +1699,7 @@ html.public-page-transition body {
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
 .certificates .certificate-grid .certificate-card { justify-content: center; }
@@ -1732,6 +1733,7 @@ html.public-page-transition body {
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
 @media (max-width: 768px) {
