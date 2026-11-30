@@ -9,6 +9,7 @@
 @section('content')
 <section class="admin-panel {{ $resource === 'product-categories' ? 'admin-category-editor' : '' }}">
     <div class="admin-panel__header"><div><p class="admin-eyebrow">{{ $title }}</p><h2>{{ $isEditing ? 'Perbarui data' : 'Data baru' }}</h2></div><a class="admin-button admin-button--back" href="{{ route('admin.content.index', $resource) }}"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Kembali ke daftar</a></div>
+    @if (in_array($resource, ['products', 'product-categories'], true))<div class="admin-product-editor-layout">@endif
     <form class="admin-form admin-cms-form {{ $resource === 'brands' ? 'admin-cms-form--brand' : '' }} {{ $resource === 'products' ? 'admin-cms-form--product' : '' }}" data-admin-form data-resource="{{ $resource }}" data-api-url="{{ $apiUrl }}" data-is-editing="{{ $isEditing ? '1' : '0' }}" enctype="multipart/form-data">
         @include('admin.partials.record-version', ['record' => $record])
         @csrf
@@ -153,5 +154,23 @@
             @if ($isEditing && in_array($resource, ['products', 'product-categories', 'documentations', 'job-openings', 'brands', 'mission-items', 'certificates', 'social-links'], true))<a class="admin-button" href="{{ route('admin.content.preview', ['resource' => $resource, 'id' => $record->id]) }}" target="_blank" rel="noopener">Preview Landing Page</a>@endif
         </div>
     </form>
+    @if ($resource === 'products')
+        <aside class="admin-product-live" data-product-live-preview aria-label="Preview kartu produk">
+            <div class="admin-product-live__heading"><div><h2>Preview produk</h2><p>Tampilan kartu mengikuti isian formulir.</p></div><span>Live preview</span></div>
+            <article class="admin-product-live__card">
+                <div class="admin-product-live__image"><span data-live-empty>Gambar produk</span><img data-live-image alt="" hidden><div class="admin-product-live__logo" data-live-logo-wrap hidden><img data-live-logo alt=""></div><span class="admin-product-live__new" data-live-new hidden>NEW</span></div>
+                <div class="admin-product-live__content"><h3 data-live-title>Nama produk</h3><p data-live-category>Kategori produk</p><div class="admin-product-live__parameters" data-live-parameters></div><span class="admin-product-live__badge" data-live-subcategory hidden></span><div class="admin-product-live__actions"><span class="admin-product-live__buy"><span class="material-symbols-rounded" aria-hidden="true">shopping_cart</span>Beli</span><span class="admin-product-live__brochure" data-live-brochure><span class="material-symbols-rounded" aria-hidden="true">description</span>Brosur</span></div></div>
+                <img class="admin-product-live__watermark" data-live-watermark alt="" hidden>
+            </article>
+            <p class="admin-product-live__note">Preview mengikuti bahasa yang dipilih. Simpan dan publikasikan untuk menampilkan perubahan di website.</p>
+        </aside>
+    @elseif ($resource === 'product-categories')
+        <aside class="admin-product-live" data-category-live-preview aria-label="Preview kategori">
+            <div class="admin-product-live__heading"><div><h2>Preview kategori</h2><p>Tampilan kategori yang sedang diatur di katalog produk.</p></div><span>Live preview</span></div>
+            <div class="admin-catalog-live"><strong>Kategori Produk</strong><div class="admin-catalog-live__all">Semua Produk</div><button type="button" class="admin-catalog-live__item is-active" data-category-live-name>Nama kategori</button></div>
+            <p class="admin-product-live__note">Nama mengikuti bahasa yang dipilih. Publikasikan kategori agar tampil di website.</p>
+        </aside>
+    @endif
+    @if (in_array($resource, ['products', 'product-categories'], true))</div>@endif
 </section>
 @endsection

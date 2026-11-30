@@ -1389,6 +1389,70 @@ const findMediaSelects = (root) => {
 };
 
 findMediaSelects(document);
+document.querySelectorAll('.admin-product-editor-layout').forEach((layout) => {
+    const categoryPreview = layout.querySelector('[data-category-live-preview]');
+    const subcategoryPreview = layout.querySelector('[data-subcategory-live-preview]');
+    const form = layout.querySelector('form');
+    if (!form || (!categoryPreview && !subcategoryPreview)) return;
+    const updatePreview = () => {
+        if (categoryPreview) {
+            const language = form.querySelector('[data-language-tab].is-active')?.dataset.languageTab || 'id';
+            const name = form.querySelector(`[name="translations[${language}][name]"]`)?.value.trim();
+            categoryPreview.querySelector('[data-category-live-name]').textContent = name || form.querySelector('[name="translations[id][name]"]')?.value.trim() || 'Nama kategori';
+        }
+        if (subcategoryPreview) {
+            const category = form.querySelector('[name="category_id"]');
+            subcategoryPreview.querySelector('[data-subcategory-live-category]').textContent = category?.value ? category.selectedOptions[0].textContent : 'Kategori utama';
+            subcategoryPreview.querySelector('[data-subcategory-live-name]').textContent = form.querySelector('[name="name"]')?.value.trim() || 'Nama subkategori';
+        }
+    };
+    form.addEventListener('input', updatePreview);
+    form.addEventListener('change', updatePreview);
+    form.querySelectorAll('[data-language-tab]').forEach((tab) => tab.addEventListener('click', () => setTimeout(updatePreview, 0)));
+    updatePreview();
+});
+document.querySelectorAll('.admin-product-editor-layout').forEach((layout) => {
+    const form = layout.querySelector('[data-resource="products"]');
+    const preview = layout.querySelector('[data-product-live-preview]');
+    if (!form || !preview) return;
+
+    const updatePreview = () => {
+        const language = form.querySelector('[data-language-tab].is-active')?.dataset.languageTab || 'id';
+        const name = form.querySelector(`[name="translations[${language}][name]"]`)?.value.trim();
+        const fallbackName = form.querySelector('[name="translations[id][name]"]')?.value.trim();
+        preview.querySelector('[data-live-title]').textContent = name || fallbackName || 'Nama produk';
+        const category = form.querySelector('[name="category_id"]');
+        preview.querySelector('[data-live-category]').textContent = category?.value ? category.selectedOptions[0]?.textContent : 'Kategori produk';
+        const subcategory = form.querySelector('[name="subcategory"]')?.value.trim() || '';
+        const badge = preview.querySelector('[data-live-subcategory]');
+        badge.textContent = subcategory;
+        badge.hidden = !subcategory || subcategory.toLowerCase() === 'none';
+        const parameters = preview.querySelector('[data-live-parameters]');
+        parameters.replaceChildren(...(form.querySelector('[name="parameters"]')?.value || '').split(',').map((value) => value.trim()).filter(Boolean).map((value) => {
+            const chip = document.createElement('span');
+            chip.textContent = value;
+            return chip;
+        }));
+        const updateImage = (fieldName, selector) => {
+            const select = form.querySelector(`[name="${fieldName}"]`);
+            const image = preview.querySelector(selector);
+            const url = select?.selectedOptions[0]?.dataset.imageUrl || '';
+            image.hidden = !url;
+            if (url) image.src = url;
+            else image.removeAttribute('src');
+            return Boolean(url);
+        };
+        preview.querySelector('[data-live-empty]').hidden = updateImage('media_id', '[data-live-image]');
+        preview.querySelector('[data-live-logo-wrap]').hidden = !updateImage('logo_top_media_id', '[data-live-logo]');
+        updateImage('logo_bottom_media_id', '[data-live-watermark]');
+        preview.querySelector('[data-live-new]').hidden = form.querySelector('[name="new_status"]')?.value !== 'new';
+        preview.querySelector('[data-live-brochure]').classList.toggle('is-unavailable', !form.querySelector('[name="brochure"]')?.files?.length && !form.querySelector('.admin-current-pdf'));
+    };
+    form.addEventListener('input', updatePreview);
+    form.addEventListener('change', updatePreview);
+    form.querySelectorAll('[data-language-tab]').forEach((tab) => tab.addEventListener('click', () => setTimeout(updatePreview, 0)));
+    updatePreview();
+});
 document.querySelectorAll('[data-hero-media]').forEach((select) => {
     const field = select.closest('.admin-field');
     const upload = field?.parentElement?.querySelector('[data-hero-upload-container]');
@@ -1638,7 +1702,6 @@ if (featuredForm) {
     const updateFeaturedState = () => {
         const items = selectedItems();
         const selectedIds = new Set(items.map((item) => item.querySelector('[name="product_ids[]"]').value));
-
         countElements.forEach((element) => {
             element.textContent = String(items.length);
         });

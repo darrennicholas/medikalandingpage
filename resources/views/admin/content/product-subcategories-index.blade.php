@@ -30,6 +30,7 @@
             @if ($editingSubcategory && ($subcategories[$editingSubcategory->category_id] ?? collect())->count() > 1)
                 <label class="admin-field admin-subcategory-editor__selector"><span>Pilih subkategori untuk diubah</span><select onchange="if (this.value) window.location.href = this.value">@foreach ($subcategories[$editingSubcategory->category_id] as $item)<option value="{{ route('admin.subcategories.index', ['edit' => $item->id]) }}" @selected($item->id == $editingSubcategory->id)>{{ $item->name }}</option>@endforeach</select></label>
             @endif
+            <div class="admin-product-editor-layout">
             <form id="subcategory-form" method="POST" action="{{ $editingSubcategory ? route('admin.subcategories.update', $editingSubcategory->id) : route('admin.subcategories.store') }}" class="admin-form admin-cms-form">
                 @csrf
                 @if ($editingSubcategory) @method('PUT') @endif
@@ -41,6 +42,12 @@
                     <button class="admin-button admin-button--primary" type="submit">{{ $editingSubcategory ? 'Simpan Perubahan' : 'Tambah Subkategori' }}</button>
                 </div>
             </form>
+            <aside class="admin-product-live" data-subcategory-live-preview aria-label="Preview subkategori">
+                <div class="admin-product-live__heading"><div><h2>Preview subkategori</h2><p>Tampilan subkategori yang sedang diatur di katalog produk.</p></div><span>Live preview</span></div>
+                <div class="admin-catalog-live"><strong>Kategori Produk</strong><div class="admin-catalog-live__all">Semua Produk</div><button type="button" class="admin-catalog-live__item" data-subcategory-live-category>Kategori utama</button><div class="admin-catalog-live__children"><button type="button" class="admin-catalog-live__child is-active" data-subcategory-live-name>Nama subkategori</button></div></div>
+                <p class="admin-product-live__note">Subkategori tampil pada kategori setelah disimpan dan memiliki produk yang diterbitkan.</p>
+            </aside>
+            </div>
             @if ($editingSubcategory && $canDelete)<form id="delete-subcategory" method="POST" action="{{ route('admin.subcategories.destroy', $editingSubcategory->id) }}" data-confirm="Hapus subkategori ini beserta seluruh produk di dalamnya?">@csrf @method('DELETE')</form>@endif
         @endif
     </section>
