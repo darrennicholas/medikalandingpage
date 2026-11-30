@@ -81,6 +81,7 @@ class PublicPageController extends Controller
             'gallery_media_ids.*' => ['integer', 'distinct', 'exists:media,id'],
             'type' => ['nullable', 'in:article,activity'],
             'event_date' => ['nullable', 'date'],
+            'author_name' => ['nullable', 'string', 'max:150'],
             'location' => ['nullable', 'string', 'max:150'],
             'employment_type' => ['nullable', 'string', 'max:50'],
             'apply_url' => ['nullable', 'url:https', 'max:500'],
@@ -169,7 +170,7 @@ class PublicPageController extends Controller
             $product->setAttribute('public_brochure_url', null);
             $data += ['kind' => 'product', 'product' => $product, 'translation' => $translation];
         } elseif ($resource === 'documentations') {
-            $item = new Documentation(['type' => $validated['type'] ?? 'article', 'event_date' => $validated['event_date'] ?? null]);
+            $item = new Documentation(['type' => $validated['type'] ?? 'article', 'event_date' => $validated['event_date'] ?? null, 'author_name' => $validated['author_name'] ?? null]);
             $cover = Media::query()->find($validated['cover_media_id'] ?? null);
             $item->setAttribute('public_title', $translation->title ?? '');
             $item->setAttribute('public_excerpt', $translation->excerpt ?? '');

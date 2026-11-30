@@ -22,6 +22,9 @@
                 <header class="public-detail__heading">
                     <span class="public-detail__category">{{ $item->type === 'article' ? ($language === 'en' ? 'Article' : 'Artikel') : ($language === 'en' ? 'News' : 'Berita') }}</span>
                     <h1>{{ $item->public_title }}</h1>
+                    @if (filled($item->author_name))
+                        <p class="public-detail__author">{{ $language === 'en' ? 'Written by' : ($language === 'zh' ? '作者' : 'Ditulis oleh') }}: {{ $item->author_name }}</p>
+                    @endif
                     @if ($item->event_date)
                         <time datetime="{{ $item->event_date->toDateString() }}">{{ $item->event_date->translatedFormat('d F Y') }}</time>
                     @endif

@@ -15,7 +15,7 @@ class Documentation extends Model
     /** @use HasFactory<DocumentationFactory> */
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['type', 'cover_media_id', 'event_date', 'status', 'created_by', 'updated_by'];
+    protected $fillable = ['type', 'cover_media_id', 'event_date', 'author_name', 'status', 'created_by', 'updated_by'];
 
     protected function casts(): array
     {

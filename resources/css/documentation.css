@@ -242,6 +242,14 @@
     -webkit-line-clamp: 3;
 }
 
+.public-documentation__body .public-documentation__author {
+    margin-bottom: 10px;
+    color: #52627a;
+    font-size: .85rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
 .public-documentation__body > span {
     color: #1d5fc7;
     font-weight: 700;
@@ -2023,6 +2031,13 @@ a.public-documentation__card:focus-visible,
     color: #59677b;
     font-size: 1.1rem;
     line-height: 1.7;
+}
+
+.public-detail__heading > .public-detail__author {
+    margin: 0 0 8px;
+    color: #59677b;
+    font-size: .95rem;
+    line-height: 1.5;
 }
 
 .public-detail__cover {

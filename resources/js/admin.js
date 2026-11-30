@@ -2092,6 +2092,34 @@ document.querySelectorAll('[data-rich-editor]').forEach((host) => {
     if (isArticle) {
         const pendingImages = new Map();
         let selectedImage = null;
+        const altDialog = document.querySelector('[data-image-alt-dialog]');
+        const altForm = altDialog?.querySelector('[data-image-alt-form]');
+        const altInput = altForm?.querySelector('[name="alt"]');
+        const altButton = document.createElement('button');
+        altButton.type = 'button';
+        altButton.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">image_search</span>';
+        altButton.setAttribute('aria-label', 'Ubah teks alternatif gambar terpilih');
+        altButton.title = 'Ubah teks alternatif gambar terpilih';
+        toolbar.container.append(altButton);
+        altButton.addEventListener('click', async () => {
+            if (!selectedImage || !editor.root.contains(selectedImage)) {
+                await showSweetAlert({ icon: 'info', title: 'Pilih gambar', text: 'Klik gambar di dalam isi terlebih dahulu, lalu pilih tombol teks alternatif.' });
+                return;
+            }
+            if (!altDialog || !altForm || !altInput) return;
+            altInput.value = selectedImage.getAttribute('alt') || '';
+            altForm.onsubmit = (event) => {
+                event.preventDefault();
+                if (selectedImage && editor.root.contains(selectedImage)) {
+                    const index = editor.getIndex(Quill.find(selectedImage));
+                    editor.formatText(index, 1, 'alt', altInput.value.trim() || false, Quill.sources.USER);
+                }
+                altDialog.close();
+            };
+            altDialog.querySelector('[data-image-alt-cancel]').onclick = () => altDialog.close();
+            altDialog.showModal();
+            altInput.focus();
+        });
         const removeImage = document.createElement('button');
         removeImage.type = 'button';
         removeImage.className = 'admin-btn admin-btn--secondary';

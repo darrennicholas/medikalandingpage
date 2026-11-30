@@ -127,6 +127,9 @@
                                 @else<input type="text" name="{{ $fieldName }}" value="{{ old($fieldName, $fieldValue) }}" maxlength="{{ $field['maxlength'] ?? 500 }}" @required($isRequired)>@endif
                             </label>
                         @endif
+                        @if ($resource === 'documentations' && $fieldName === 'translations[id][title]')
+                            <label class="admin-field"><span>Ditulis oleh</span><input type="text" name="author_name" value="{{ old('author_name', $record->author_name) }}" maxlength="150" placeholder="Nama penulis"></label>
+                        @endif
                     @endforeach
                 </div>
             @endforeach

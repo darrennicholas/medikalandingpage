@@ -18,6 +18,17 @@
     </form>
 </dialog>
 
+<dialog class="admin-link-dialog" data-image-alt-dialog aria-labelledby="admin-image-alt-title">
+    <form data-image-alt-form>
+        <div class="admin-link-dialog__heading">
+            <span class="admin-link-dialog__icon material-symbols-rounded" aria-hidden="true">image</span>
+            <div><h2 id="admin-image-alt-title">Teks alternatif gambar</h2><p>Jelaskan isi gambar untuk pembaca layar dan saat gambar tidak tampil.</p></div>
+        </div>
+        <label class="admin-link-dialog__field"><span>Teks alternatif</span><input name="alt" type="text" maxlength="200" placeholder="Contoh: Tim IMI Medika di pameran"></label>
+        <div class="admin-link-dialog__actions"><button class="admin-button" type="button" data-image-alt-cancel>Batal</button><button class="admin-button admin-button--primary" type="submit">Simpan teks</button></div>
+    </form>
+</dialog>
+
 <div class="admin-sweet-alert" data-sweet-alert hidden>
     <section class="admin-sweet-alert__dialog" role="alertdialog" aria-modal="true" aria-labelledby="admin-sweet-alert-title" aria-describedby="admin-sweet-alert-message">
         <span class="admin-sweet-alert__icon" aria-hidden="true">
