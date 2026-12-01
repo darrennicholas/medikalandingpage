@@ -540,11 +540,13 @@ class PublicPageController extends Controller
         $language = app()->getLocale();
         $product = Product::query()->where('status', 'published')->whereHas('category', fn (Builder $query): Builder => $query->where('status', 'published'))
             ->whereHas('translations', fn (Builder $query): Builder => $query->where('slug', $slug)->whereIn('lang', [$language, 'id']))
-            ->with(['translations', 'media', 'category.translations'])->firstOrFail();
+            ->with(['translations', 'media', 'topLogo', 'bottomLogo', 'category.translations'])->firstOrFail();
         $translation = $this->translation($product->translations, $language);
         $product->setAttribute('public_image_url', $this->mediaUrl($product->media));
         $product->setAttribute('public_image_alt', $this->localizedAltText($product->media, $language));
         $product->setAttribute('public_brochure_url', $this->fileUrl($product->brochure_path));
+        $product->setAttribute('public_logo_top_url', $this->mediaUrl($product->topLogo));
+        $product->setAttribute('public_logo_bottom_url', $this->mediaUrl($product->bottomLogo) ?: asset('images/medika-logo.png'));
 
         return view('public-detail', [
             'kind' => 'product',

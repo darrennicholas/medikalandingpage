@@ -1594,6 +1594,7 @@ body a.public-back-button:focus-visible { outline: 3px solid #76a4ff; outline-of
 body a.public-back-button.publication-listing__back, body a.public-back-button.documentation-back-button,
 body a.public-back-button.publication-listing__back:visited, body a.public-back-button.documentation-back-button:visited { border-color: #0508df; background: #0508df; color: #fff; }
 body a.public-back-button.publication-listing__back:hover, body a.public-back-button.documentation-back-button:hover { border-color: #0000b8; background: #0000b8; color: #fff; }
+body a.public-back-button.public-scroll-reveal { opacity: 1; translate: none; scale: 1; }
 
 /* Even, compact certificate cards with centered content. */
 .certificate-carousel__track { align-items: stretch; }

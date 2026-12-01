@@ -15,7 +15,7 @@
             @include('partials.language-switcher')
         </nav>
     </div></header>
-    <main class="container public-detail-main">
+    <main class="container public-detail-main{{ $kind === 'product' ? ' product-detail-main' : '' }}">
         @if ($kind === 'documentation')
             <article class="public-detail">
                 <a class="public-detail__back public-back-button documentation-back-button" href="{{ route($item->type === 'article' ? 'localized.articles' : 'localized.news', ['locale' => $language]) }}">{{ $language === 'en' ? 'Back' : 'Kembali' }}</a>
@@ -61,11 +61,29 @@
                 <div class="product-detail__overview">
                     @if ($product->public_image_url)
                         <figure class="product-detail__image-wrap">
+                            @if ($product->public_logo_bottom_url)
+                                <img class="product-detail__watermark product-detail__watermark--company" src="{{ $product->public_logo_bottom_url }}" alt="" aria-hidden="true">
+                            @endif
+                            @if ($product->public_logo_top_url)
+                                <img class="product-detail__watermark product-detail__watermark--mark" src="{{ $product->public_logo_top_url }}" alt="" aria-hidden="true">
+                            @endif
                             <x-public-image class="product-detail__image" :src="$product->public_image_url" :alt="$product->public_image_alt ?: $translation?->name" sizes="(max-width: 700px) 100vw, 50vw"/>
                         </figure>
                     @endif
                     <div class="product-detail__summary">
-                        <span class="public-detail__category">{{ $language === 'en' ? 'Product' : 'Produk' }}</span>
+                        <div class="product-detail__summary-top">
+                            <span class="public-detail__category">{{ $language === 'en' ? 'Product' : 'Produk' }}</span>
+                            @if ($product->public_logo_bottom_url || $product->public_logo_top_url)
+                                <span class="product-detail__brands" aria-hidden="true">
+                                    @if ($product->public_logo_bottom_url)
+                                        <img class="product-detail__brands-company" src="{{ $product->public_logo_bottom_url }}" alt="">
+                                    @endif
+                                    @if ($product->public_logo_top_url)
+                                        <img class="product-detail__brands-mark" src="{{ $product->public_logo_top_url }}" alt="">
+                                    @endif
+                                </span>
+                            @endif
+                        </div>
                         <h1>{{ $translation?->name }}</h1>
                         @if ($product->new_until && $product->new_until->gte(today()))<span class="product-card__new">NEW</span>@endif
                         @if ($product->public_brochure_url)

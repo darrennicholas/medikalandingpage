@@ -782,14 +782,19 @@ if (heroSlides.length > 1) {
     startHero();
 }
 
-document.documentElement.classList.add('public-page-transition');
+const skipPublicPageTransition = sessionStorage.getItem('skip-public-page-transition') === '1';
+if (skipPublicPageTransition) {
+    sessionStorage.removeItem('skip-public-page-transition');
+} else {
+    document.documentElement.classList.add('public-page-transition');
+}
 let publicNavigationStarted = false;
 
 const publicRevealCandidates = document.querySelectorAll(
     'main > section, main > article, main .product-card, main .public-documentation__card, main .media-card, main .news-card, main .careers-card, main .certificate-card, main .stat-card, main .about-stats__card, main .vision-card, main .factory-card, main :is(h1, h2, h3, h4, p, img, video, button, a, li, blockquote), .site-footer',
 );
 
-if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+if (!skipPublicPageTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
     const publicRevealObserver = new IntersectionObserver((entries, observer) => {
         entries.forEach((entry) => {
             if (!entry.isIntersecting) return;

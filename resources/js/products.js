@@ -313,8 +313,25 @@ if (document.querySelector('.product-catalog__layout')?.dataset.catalogMode === 
         restoreScroll();
         window.addEventListener('load', restoreScroll, { once: true });
     }
+    const setSidebarExpanded = (toggleButton, expanded) => {
+        categoryToggleButtons.forEach((otherButton) => {
+            const shouldExpand = otherButton === toggleButton && expanded;
+            otherButton.setAttribute('aria-expanded', String(shouldExpand));
+            const otherChildren = document.getElementById(otherButton.getAttribute('aria-controls'));
+            if (otherChildren) otherChildren.hidden = !shouldExpand;
+        });
+    };
+
     document.querySelectorAll('button[data-category-filter]').forEach((button) => {
         button.addEventListener('click', () => {
+            const toggleButton = button.closest('.product-sidebar__category-row')?.querySelector('[data-category-toggle]');
+            const childCategories = toggleButton ? document.getElementById(toggleButton.getAttribute('aria-controls')) : null;
+
+            if (childCategories && childCategories.childElementCount > 0) {
+                setSidebarExpanded(toggleButton, true);
+                return;
+            }
+
             const url = new URL(window.location.href);
             const category = button.dataset.categoryIds || button.dataset.categoryFilter;
             if (button.dataset.categoryFilter === 'new-products') {
@@ -329,16 +346,13 @@ if (document.querySelector('.product-catalog__layout')?.dataset.catalogMode === 
             else url.searchParams.delete('subcategory');
             url.searchParams.delete('page');
             sessionStorage.setItem('product-catalog-scroll', String(window.scrollY));
+            sessionStorage.setItem('skip-public-page-transition', '1');
             window.location.assign(url);
         });
     });
     document.querySelectorAll('[data-category-toggle]').forEach((button) => {
         button.addEventListener('click', () => {
-            const children = document.getElementById(button.getAttribute('aria-controls'));
-            if (!children) return;
-            const expanded = button.getAttribute('aria-expanded') === 'true';
-            button.setAttribute('aria-expanded', String(!expanded));
-            children.hidden = expanded;
+            setSidebarExpanded(button, button.getAttribute('aria-expanded') !== 'true');
         });
     });
 }
