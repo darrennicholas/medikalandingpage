@@ -167,7 +167,7 @@
                                                 <div class="product-card__actions">
                                                     <a class="product-card__buy" href="{{ $product['buy_url'] }}" target="_blank" rel="noopener noreferrer" aria-label="Beli {{ $product['name'] }}"><svg aria-hidden="true"><use href="#icon-cart"/></svg><span data-i18n="buyProduct">{{ app()->getLocale() === 'en' ? 'Buy' : 'Beli' }}</span></a>
                                                     @if (!empty($product['brochure_url']))
-                                                        <a class="product-card__brochure" href="{{ $product['brochure_url'] }}" aria-label="Buka brosur {{ $product['name'] }}"><svg aria-hidden="true"><use href="#icon-pdf"/></svg><span data-i18n="brochure">{{ app()->getLocale() === 'en' ? 'Brochure' : 'Brosur' }}</span></a>
+                                                        <button class="product-card__brochure" type="button" data-brochure-open data-brochure-name="{{ $product['name'] }}" data-brochure-request="{{ $product['brochure_url'] }}" data-brochure-preview="{{ route('localized.brochure.preview', ['locale' => app()->getLocale(), 'product' => $product['id']]) }}" aria-haspopup="dialog" aria-label="Buka brosur {{ $product['name'] }}"><svg aria-hidden="true"><use href="#icon-pdf"/></svg><span data-i18n="brochure">{{ app()->getLocale() === 'en' ? 'Brochure' : 'Brosur' }}</span></button>
                                                     @else
                                                         <button class="product-card__brochure" type="button" disabled aria-label="Brosur {{ $product['name'] }} belum tersedia"><svg aria-hidden="true"><use href="#icon-pdf"/></svg><span data-i18n="brochure">{{ app()->getLocale() === 'en' ? 'Brochure' : 'Brosur' }}</span></button>
                                                     @endif
@@ -198,14 +198,22 @@
         <div class="product-modal__backdrop" data-close-modal></div>
         <div class="product-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="brochure-modal-title">
             <div class="product-modal__header">
-                <div class="product-modal__heading"><svg aria-hidden="true"><use href="#icon-pdf"/></svg><div><strong id="brochure-modal-title" data-i18n="brochurePreview">{{ app()->getLocale() === 'en' ? 'Brochure Preview' : 'Preview Brosur' }}</strong><span id="brochure-product-name"></span></div></div>
-                <button class="product-modal__close" type="button" data-close-modal aria-label="Tutup pratinjau brosur"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
+                <div class="product-modal__heading"><svg aria-hidden="true"><use href="#icon-pdf"/></svg><div><strong id="brochure-modal-title">{{ app()->getLocale() === 'en' ? 'Product Brochure' : (app()->getLocale() === 'zh' ? '产品宣传册' : 'Brosur Produk') }}</strong><span id="brochure-product-name"></span></div></div>
+                <button class="product-modal__close" type="button" data-close-modal aria-label="{{ app()->getLocale() === 'en' ? 'Close brochure' : (app()->getLocale() === 'zh' ? '关闭宣传册' : 'Tutup brosur') }}"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
             </div>
             <div class="product-modal__body">
-                <iframe id="brochure-frame" title="Preview brosur produk" loading="lazy" hidden></iframe>
-                <div class="product-modal__error" id="brochure-error" hidden><svg aria-hidden="true"><use href="#icon-pdf"/></svg><h3 data-i18n="brochureUnavailable">{{ app()->getLocale() === 'en' ? 'Unable to Load Brochure' : 'Gagal Memuat Brosur' }}</h3><p data-i18n="brochureUnavailableMessage">{{ app()->getLocale() === 'en' ? 'The PDF file could not be displayed.' : 'File PDF tidak dapat ditampilkan.' }}</p></div>
+                <div class="brochure-choice" id="brochure-choice">
+                    <p>{{ app()->getLocale() === 'en' ? 'Choose how to open this product brochure.' : (app()->getLocale() === 'zh' ? '选择打开此产品宣传册的方式。' : 'Pilih cara membuka brosur produk ini.') }}</p>
+                    <div class="brochure-choice__actions">
+                        <button id="brochure-preview-button" type="button">{{ app()->getLocale() === 'en' ? 'Preview' : (app()->getLocale() === 'zh' ? '预览' : 'Preview') }}</button>
+                        <a id="brochure-request-link" href="#">{{ app()->getLocale() === 'en' ? 'Download' : (app()->getLocale() === 'zh' ? '下载' : 'Download') }}</a>
+                    </div>
+                </div>
+                <div class="brochure-preview" id="brochure-preview" hidden>
+                    <p id="brochure-preview-status">{{ app()->getLocale() === 'en' ? 'Loading preview…' : (app()->getLocale() === 'zh' ? '正在加载预览…' : 'Memuat pratinjau…') }}</p>
+                    <div id="brochure-preview-pages"></div>
+                </div>
             </div>
-            <div class="product-modal__footer"><span>{{ app()->getLocale() === 'en' ? 'Open the full PDF in a new tab to enlarge the brochure.' : 'Perbesar brosur dengan membuka PDF lengkap di tab baru.' }}</span><a id="brochure-open-pdf" href="#" target="_blank" rel="noopener noreferrer" hidden aria-label="Buka PDF di tab baru"><svg aria-hidden="true"><use href="#icon-pdf"/></svg><span>{{ app()->getLocale() === 'en' ? 'Open PDF in a new tab' : 'Buka PDF di tab baru' }}</span></a></div>
         </div>
     </div>
 

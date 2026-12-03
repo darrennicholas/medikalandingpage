@@ -78,6 +78,8 @@ Route::prefix('{locale}')
         Route::get('/produk/semua', [ProductController::class, 'catalog'])->name('products.all');
         Route::get('/produk/{product}/brosur', [BrochureLeadController::class, 'create'])->whereNumber('product')->withoutMiddleware(CachePublicApiResponses::class)->name('brochure.request');
         Route::post('/produk/{product}/brosur', [BrochureLeadController::class, 'store'])->whereNumber('product')->middleware('throttle:10,1')->withoutMiddleware(CachePublicApiResponses::class)->name('brochure.submit');
+        Route::get('/produk/{product}/brosur/preview', [BrochureLeadController::class, 'preview'])->whereNumber('product')->withoutMiddleware(CachePublicApiResponses::class)->name('brochure.preview');
+        Route::get('/produk/{product}/brosur/preview/{key}/{page}.png', [BrochureLeadController::class, 'previewPage'])->whereNumber('product')->where(['key' => '[a-f0-9]{40}', 'page' => '[1-9][0-9]*'])->withoutMiddleware(CachePublicApiResponses::class)->name('brochure.preview.page');
         Route::get('/produk/{slug}', [PublicPageController::class, 'productDetail'])->name('products.show');
         Route::get('/artikel', [PublicPageController::class, 'articles'])->name('articles');
         Route::get('/berita', [PublicPageController::class, 'news'])->name('news');

@@ -24,6 +24,12 @@ return [
         'catalog_per_page' => 12,
     ],
 
+    'brochure' => [
+        'pdftoppm' => env('PDFTOPPM_PATH', 'pdftoppm'),
+        'preview_dpi' => 120,
+        'preview_max_pages' => 10,
+    ],
+
     'documentation' => [
         'per_page' => 9,
         'max_gallery_items' => 30,

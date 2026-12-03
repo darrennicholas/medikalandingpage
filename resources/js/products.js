@@ -358,60 +358,97 @@ if (document.querySelector('.product-catalog__layout')?.dataset.catalogMode === 
 }
 
 if (brochureModal) {
-    const frame = brochureModal.querySelector('#brochure-frame');
+    const choice = brochureModal.querySelector('#brochure-choice');
+    const preview = brochureModal.querySelector('#brochure-preview');
+    const previewStatus = brochureModal.querySelector('#brochure-preview-status');
+    const previewPages = brochureModal.querySelector('#brochure-preview-pages');
+    const previewButton = brochureModal.querySelector('#brochure-preview-button');
+    const requestLink = brochureModal.querySelector('#brochure-request-link');
     const productName = brochureModal.querySelector('#brochure-product-name');
-    const openPdfLink = brochureModal.querySelector('#brochure-open-pdf');
     const closeButton = brochureModal.querySelector('.product-modal__close');
+    const isEnglish = () => document.documentElement.lang === 'en';
+    const isChinese = () => document.documentElement.lang === 'zh-CN' || document.documentElement.lang === 'zh';
+    const messages = () => ({
+        loading: isChinese() ? '正在加载预览…' : (isEnglish() ? 'Loading preview…' : 'Memuat pratinjau…'),
+        failed: isChinese()
+            ? '无法加载宣传册预览，请重试。'
+            : (isEnglish() ? 'The brochure preview could not be loaded. Please try again.' : 'Pratinjau brosur tidak dapat dimuat. Silakan coba lagi.'),
+        page: (number) => isChinese()
+            ? `宣传册第 ${number} 页`
+            : (isEnglish() ? `Brochure page ${number}` : `Halaman ${number} brosur`),
+    });
     let previousFocus;
+    let previewUrl = '';
+    let previewRequest = 0;
+
+    const resetModal = () => {
+        choice.hidden = false;
+        preview.hidden = true;
+        previewPages.replaceChildren();
+        previewStatus.hidden = false;
+        previewStatus.textContent = messages().loading;
+    };
+
+    const openModal = (button) => {
+        previewUrl = button.dataset.brochurePreview || '';
+        productName.textContent = button.dataset.brochureName || '';
+        requestLink.href = button.dataset.brochureRequest || '#';
+        resetModal();
+        previousFocus = button;
+        brochureModal.hidden = false;
+        document.body.classList.add('modal-open');
+        previewButton.focus();
+    };
 
     const closeModal = () => {
         brochureModal.hidden = true;
-        frame.src = 'about:blank';
+        previewRequest += 1;
         document.body.classList.remove('modal-open');
         previousFocus?.focus();
     };
 
-    document.querySelectorAll('.product-card__brochure[data-brochure-url]').forEach((button) => {
-        button.addEventListener('click', async () => {
-            const brochureUrl = button.dataset.brochureUrl?.trim() || '';
+    const showPreview = async () => {
+        if (!previewUrl) return;
 
-            if (!brochureUrl) {
-                return;
-            }
+        choice.hidden = true;
+        preview.hidden = false;
+        previewPages.replaceChildren();
+        previewStatus.hidden = false;
+        previewStatus.textContent = messages().loading;
+        const request = ++previewRequest;
 
-            try {
-                const url = new URL(brochureUrl, window.location.href);
-                if (url.origin === window.location.origin) {
-                    const response = await fetch(url, { method: 'HEAD' });
-                    if (!response.ok && response.status !== 405 && response.status !== 501) throw new Error('unavailable');
-                }
-            } catch {
-                window.showPublicError?.(document.documentElement.lang === 'zh-CN' ? '产品手册无法加载，请重试。' : (document.documentElement.lang === 'en' ? 'The brochure could not be loaded. Please try again.' : 'Brosur tidak dapat dimuat. Silakan coba lagi.'));
-                return;
-            }
-            previousFocus = button;
-            productName.textContent = button.dataset.productName || '';
-            frame.src = brochureUrl;
-            frame.hidden = false;
-            openPdfLink.href = brochureUrl;
-            openPdfLink.hidden = false;
-            brochureModal.hidden = false;
-            document.body.classList.add('modal-open');
-            closeButton.focus();
-        });
+        try {
+            const response = await fetch(previewUrl, { headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error('preview');
+
+            const data = await response.json();
+            if (request !== previewRequest) return;
+
+            const pages = Array.isArray(data.pages) ? data.pages : [];
+            if (pages.length === 0) throw new Error('empty');
+
+            pages.forEach((page, index) => {
+                const image = document.createElement('img');
+                image.src = page.url;
+                image.alt = messages().page(Number(page.number) || index + 1);
+                image.loading = index === 0 ? 'eager' : 'lazy';
+                previewPages.appendChild(image);
+            });
+            previewStatus.hidden = true;
+        } catch {
+            if (request !== previewRequest) return;
+            previewStatus.textContent = messages().failed;
+        }
+    };
+
+    document.querySelectorAll('[data-brochure-open]').forEach((button) => {
+        button.addEventListener('click', () => openModal(button));
     });
-
-    frame.addEventListener('error', () => window.showPublicError?.(document.documentElement.lang === 'zh-CN' ? '产品手册无法加载。' : (document.documentElement.lang === 'en' ? 'The brochure could not be loaded.' : 'Brosur tidak dapat dimuat.')));
-
+    previewButton?.addEventListener('click', showPreview);
     brochureModal.addEventListener('click', (event) => {
-        if (event.target.closest('[data-close-modal]')) {
-            closeModal();
-        }
+        if (event.target.closest('[data-close-modal]')) closeModal();
     });
-
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !brochureModal.hidden) {
-            closeModal();
-        }
+        if (event.key === 'Escape' && !brochureModal.hidden) closeModal();
     });
 }
