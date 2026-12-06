@@ -24,14 +24,17 @@ const expandCategoryChildren = (parentButton) => {
     });
 };
 
-document.querySelectorAll('.product-sidebar__category--parent').forEach((parentButton) => {
-    parentButton.addEventListener('click', () => expandCategoryChildren(parentButton));
-});
-
-const selectedCategoryIdsFromUrl = new URLSearchParams(window.location.search).get('category')?.split(',').filter(Boolean) || [];
-if (selectedCategoryIdsFromUrl.length > 0) {
+const pathCategory = (() => {
+    const match = window.location.pathname.match(/\/produk\/([^/]+)\/?$/);
+    return match && match[1] !== 'semua' ? decodeURIComponent(match[1]) : '';
+})();
+const selectedCategoryTokens = (new URLSearchParams(window.location.search).get('category') || pathCategory)
+    .split(',')
+    .filter(Boolean);
+if (selectedCategoryTokens.length > 0) {
     const selectedParent = Array.from(document.querySelectorAll('.product-sidebar__category--parent')).find((parentButton) =>
-        (parentButton.dataset.categoryIds || '').split(',').some((categoryId) => selectedCategoryIdsFromUrl.includes(categoryId)),
+        (parentButton.dataset.categoryIds || '').split(',').some((categoryId) => selectedCategoryTokens.includes(categoryId))
+        || (parentButton.dataset.categorySlug && selectedCategoryTokens.includes(parentButton.dataset.categorySlug)),
     );
     if (selectedParent) expandCategoryChildren(selectedParent);
 }
@@ -324,22 +327,31 @@ if (document.querySelector('.product-catalog__layout')?.dataset.catalogMode === 
 
     document.querySelectorAll('button[data-category-filter]').forEach((button) => {
         button.addEventListener('click', () => {
-            const toggleButton = button.closest('.product-sidebar__category-row')?.querySelector('[data-category-toggle]');
-            const childCategories = toggleButton ? document.getElementById(toggleButton.getAttribute('aria-controls')) : null;
-
-            if (childCategories && childCategories.childElementCount > 0) {
-                setSidebarExpanded(toggleButton, true);
+            const categoryUrl = button.dataset.categoryUrl || '';
+            if (categoryUrl) {
+                const url = new URL(categoryUrl, window.location.origin);
+                url.searchParams.delete('new');
+                url.searchParams.delete('category');
+                if (button.dataset.productFilter) url.searchParams.set('subcategory', button.dataset.productFilter);
+                else url.searchParams.delete('subcategory');
+                const search = new URL(window.location.href).searchParams.get('q');
+                if (search) url.searchParams.set('q', search);
+                url.searchParams.delete('page');
+                sessionStorage.setItem('product-catalog-scroll', String(window.scrollY));
+                sessionStorage.setItem('skip-public-page-transition', '1');
+                window.location.assign(url);
                 return;
             }
 
             const url = new URL(window.location.href);
+            const categorySlug = button.dataset.categorySlug || '';
             const category = button.dataset.categoryIds || button.dataset.categoryFilter;
             if (button.dataset.categoryFilter === 'new-products') {
                 url.searchParams.set('new', '1');
                 url.searchParams.delete('category');
             } else {
                 url.searchParams.delete('new');
-                if (category && category !== 'all') url.searchParams.set('category', category);
+                if (category && category !== 'all') url.searchParams.set('category', categorySlug || category);
                 else url.searchParams.delete('category');
             }
             if (button.dataset.productFilter) url.searchParams.set('subcategory', button.dataset.productFilter);

@@ -223,7 +223,7 @@ class AdminResourceController extends Controller
         });
         $activityLogger->log($request->user(), $existing ? 'update' : ($payload['status'] === 'published' ? 'publish' : 'create'), $record::class, $record->getKey(), $oldValues, $this->activitySnapshot($record->fresh()));
 
-        return response()->json(['success' => true, 'data' => $this->loadTranslations($record), 'message' => 'Data berhasil disimpan.'], 201);
+        return response()->json(['success' => true, 'data' => $this->loadTranslations($record), 'meta' => ['expected_version' => app(ContentVersion::class)->token($record), 'expected_updated_at' => $record->updated_at?->toIso8601String()], 'message' => 'Data berhasil disimpan.'], 201);
     }
 
     private function storeContactInfos(Request $request, ActivityLogger $activityLogger): JsonResponse
@@ -376,6 +376,7 @@ class AdminResourceController extends Controller
             return response()->json([
                 'success' => true,
                 'data' => $this->loadTranslations($record->fresh()),
+                'meta' => ['expected_version' => app(ContentVersion::class)->token($record), 'expected_updated_at' => $record->fresh()->updated_at?->toIso8601String()],
                 'message' => 'Draft tersimpan. Versi yang sedang tayang tetap aktif sampai perubahan dipublikasikan.',
             ]);
         }
@@ -410,7 +411,9 @@ class AdminResourceController extends Controller
             : ($record->wasRecentlyCreated ? 'create' : 'update');
         $activityLogger->log($request->user(), $action, $record::class, $record->getKey(), $oldValues, $this->activitySnapshot($record->fresh()));
 
-        return response()->json(['success' => true, 'data' => $this->loadTranslations($record->fresh()), 'message' => 'Data berhasil diperbarui.']);
+        $record = $record->fresh();
+
+        return response()->json(['success' => true, 'data' => $this->loadTranslations($record), 'meta' => ['expected_version' => app(ContentVersion::class)->token($record), 'expected_updated_at' => $record->updated_at?->toIso8601String()], 'message' => 'Data berhasil diperbarui.']);
     }
 
     /** @param array{attributes: array<string, mixed>, translations: array<string, array<string, mixed>>, status: string} $payload

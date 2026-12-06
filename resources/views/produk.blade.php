@@ -54,6 +54,7 @@
                 $sidebarGroups = collect($categories)->map(fn ($category) => [
                     'title' => $category['name'],
                     'filter' => $category['id'],
+                    'slug' => $category['slug'] ?? $category['id'],
                     'category_ids' => $category['id'],
                     'children' => collect($category['subcategories'] ?? [])->map(fn ($name) => ['label' => $name, 'filter' => $name])->all(),
                 ])->all();
@@ -88,22 +89,23 @@
                         <span aria-hidden="true"></span>
                     </div>
 
-                    <button class="product-sidebar__category product-sidebar__category--all {{ ! request()->boolean('new') && ! request()->filled('category') ? 'is-active' : '' }}" type="button" data-category-filter="all" aria-pressed="{{ ! request()->boolean('new') && ! request()->filled('category') ? 'true' : 'false' }}" data-i18n="allCategories">{{ app()->getLocale() === 'en' ? 'All Products' : 'Semua Produk' }}</button>
+                    <button class="product-sidebar__category product-sidebar__category--all {{ ! request()->boolean('new') && $selectedCategoryIds === [] ? 'is-active' : '' }}" type="button" data-category-filter="all" aria-pressed="{{ ! request()->boolean('new') && $selectedCategoryIds === [] ? 'true' : 'false' }}" data-i18n="allCategories">{{ app()->getLocale() === 'en' ? 'All Products' : 'Semua Produk' }}</button>
                     @if ($hasNewProducts)<button class="product-sidebar__category product-sidebar__category--parent" type="button" data-category-filter="new-products" data-category-ids="new-products" data-category-title="{{ $newCategoryTitle }}" aria-pressed="{{ request()->boolean('new') ? 'true' : 'false' }}">{{ $newCategoryTitle }}</button>@endif
                     <nav class="product-sidebar__list" aria-label="Pilih kategori produk">
                         @foreach ($sidebarGroups as $groupIndex => $sidebarGroup)
                             @php
                                 $sidebarCategoryIds = $sidebarGroup['category_ids'] !== '' ? $sidebarGroup['category_ids'] : $sidebarGroup['filter'];
                                 $submenuId = 'product-subcategories-'.$groupIndex;
+                                $isParentActive = in_array((string) $sidebarGroup['filter'], $selectedCategoryIds, true) && ! request()->filled('subcategory');
                             @endphp
                             <div class="product-sidebar__group">
                                 <div class="product-sidebar__category-row">
-                                    <button class="product-sidebar__category product-sidebar__category--parent {{ request('category') === $sidebarCategoryIds && ! request()->filled('subcategory') ? 'is-active' : '' }}" type="button" data-category-filter="{{ $sidebarGroup['filter'] }}" data-category-ids="{{ $sidebarCategoryIds }}" data-category-title="{{ $sidebarGroup['title'] }}" aria-pressed="{{ request('category') === $sidebarCategoryIds && ! request()->filled('subcategory') ? 'true' : 'false' }}">{{ $sidebarGroup['title'] }}</button>
+                                    <button class="product-sidebar__category product-sidebar__category--parent {{ $isParentActive ? 'is-active' : '' }}" type="button" data-category-filter="{{ $sidebarGroup['filter'] }}" data-category-slug="{{ $sidebarGroup['slug'] }}" data-category-url="{{ route('localized.products.show', ['locale' => app()->getLocale(), 'slug' => $sidebarGroup['slug']]) }}" data-category-ids="{{ $sidebarCategoryIds }}" data-category-title="{{ $sidebarGroup['title'] }}" aria-pressed="{{ $isParentActive ? 'true' : 'false' }}">{{ $sidebarGroup['title'] }}</button>
                                     @if (count($sidebarGroup['children']))<button class="product-sidebar__toggle" type="button" data-category-toggle aria-expanded="false" aria-controls="{{ $submenuId }}" aria-label="Tampilkan subkategori {{ $sidebarGroup['title'] }}"><svg aria-hidden="true"><use href="#icon-chevron"/></svg></button>@endif
                                 </div>
                                 <div class="product-sidebar__children" id="{{ $submenuId }}" hidden>
                                     @foreach ($sidebarGroup['children'] as $childCategory)
-                                        <button class="product-sidebar__category product-sidebar__category--child {{ request('category') === $sidebarCategoryIds && request('subcategory') === $childCategory['filter'] ? 'is-active' : '' }}" type="button" data-category-filter="{{ $sidebarGroup['filter'] }}" data-category-ids="{{ $sidebarCategoryIds }}" data-category-title="{{ $sidebarGroup['title'] }}" data-product-filter="{{ $childCategory['filter'] }}" aria-pressed="{{ request('category') === $sidebarCategoryIds && request('subcategory') === $childCategory['filter'] ? 'true' : 'false' }}">{{ $childCategory['label'] }} <svg aria-hidden="true"><use href="#icon-chevron"/></svg></button>
+                                        <button class="product-sidebar__category product-sidebar__category--child {{ in_array((string) $sidebarGroup['filter'], $selectedCategoryIds, true) && request('subcategory') === $childCategory['filter'] ? 'is-active' : '' }}" type="button" data-category-filter="{{ $sidebarGroup['filter'] }}" data-category-slug="{{ $sidebarGroup['slug'] }}" data-category-url="{{ route('localized.products.show', ['locale' => app()->getLocale(), 'slug' => $sidebarGroup['slug']]) }}" data-category-ids="{{ $sidebarCategoryIds }}" data-category-title="{{ $sidebarGroup['title'] }}" data-product-filter="{{ $childCategory['filter'] }}" aria-pressed="{{ in_array((string) $sidebarGroup['filter'], $selectedCategoryIds, true) && request('subcategory') === $childCategory['filter'] ? 'true' : 'false' }}">{{ $childCategory['label'] }} <svg aria-hidden="true"><use href="#icon-chevron"/></svg></button>
                                     @endforeach
                                 </div>
                             </div>
@@ -137,6 +139,9 @@
                                             };
                                             $parameterLabels = collect($product['parameters'] ?? []);
                                             $categoryLabel = $category['name'];
+                                            $productUrl = !empty($product['slug'])
+                                                ? route('localized.products.show.nested', ['locale' => app()->getLocale(), 'category' => $product['category_slug'] ?: $product['category_id'], 'slug' => $product['slug']])
+                                                : null;
                                         @endphp
                                         <article class="product-card" data-category="{{ $product['category_id'] }}" data-subcategory="{{ $product['subcategory'] }}" data-product-id="{{ $product['id'] }}">
                                             @if ($product['logo_bottom'])
@@ -145,7 +150,7 @@
                                             <div class="product-card__image-wrap">
                                                 @if ($product['is_new'])<span class="product-card__new">NEW</span>@endif
                                                 @if ($product['image'])
-                                                    @if (!empty($product['slug']))<a class="product-card__image-preview" href="{{ route('localized.products.show', ['locale' => app()->getLocale(), 'slug' => $product['slug']]) }}" aria-label="{{ app()->getLocale() === 'en' ? 'View details of ' : 'Lihat detail ' }}{{ $product['name'] }}">@endif<x-public-image class="product-card__image{{ $isDoaSevenProductImage ? ' product-card__image--doa-seven-right' : '' }}{{ $isAlignedDoaProductImage ? ' product-card__image--doa-aligned' : '' }}{{ $isCompactProductImage ? ' product-card__image--compact' : '' }}{{ $isCompactProductImageLarger ? ' product-card__image--compact-larger' : '' }}{{ $compactProductImageSizeClass }}" :src="$product['image']" :alt="$product['image_alt'] ?: $product['name']" sizes="(max-width: 640px) 50vw, 25vw"/>@if (!empty($product['slug']))</a>@endif
+                                                    @if ($productUrl)<a class="product-card__image-preview" href="{{ $productUrl }}" aria-label="{{ app()->getLocale() === 'en' ? 'View details of ' : 'Lihat detail ' }}{{ $product['name'] }}">@endif<x-public-image class="product-card__image{{ $isDoaSevenProductImage ? ' product-card__image--doa-seven-right' : '' }}{{ $isAlignedDoaProductImage ? ' product-card__image--doa-aligned' : '' }}{{ $isCompactProductImage ? ' product-card__image--compact' : '' }}{{ $isCompactProductImageLarger ? ' product-card__image--compact-larger' : '' }}{{ $compactProductImageSizeClass }}" :src="$product['image']" :alt="$product['image_alt'] ?: $product['name']" sizes="(max-width: 640px) 50vw, 25vw"/>@if ($productUrl)</a>@endif
                                                 @else
                                                     <span class="product-card__image-empty">{{ app()->getLocale() === 'en' ? 'Product image unavailable' : 'Gambar produk belum tersedia' }}</span>
                                                 @endif
@@ -154,7 +159,7 @@
                                                 @endif
                                             </div>
                                             <div class="product-card__content">
-                                                <h4 class="product-card__title" title="{{ $product['name'] }}">@if (!empty($product['slug']))<a href="{{ route('localized.products.show', ['locale' => app()->getLocale(), 'slug' => $product['slug']]) }}">{{ $product['name'] }}</a>@else{{ $product['name'] }}@endif</h4>
+                                                <h4 class="product-card__title" title="{{ $product['name'] }}">@if ($productUrl)<a href="{{ $productUrl }}">{{ $product['name'] }}</a>@else{{ $product['name'] }}@endif</h4>
                                                 <p class="product-card__subtitle">{{ $categoryLabel }}</p>
                                                 @if ($parameterLabels->isNotEmpty())
                                                     <div class="product-card__parameters" aria-label="Parameter produk">

@@ -10,6 +10,7 @@ use App\Models\ProductCategory;
 use App\Models\SeoMeta;
 use App\Models\SocialLink;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class ProductController extends Controller
@@ -24,11 +25,28 @@ class ProductController extends Controller
         return $this->renderCatalog(true);
     }
 
-    private function renderCatalog(bool $catalogMode): View
+    public function category(string $locale, string $slug): View
+    {
+        return $this->renderCatalog(true, $slug);
+    }
+
+    private function renderCatalog(bool $catalogMode, ?string $forcedCategory = null): View
     {
         $isFullCatalog = $catalogMode;
         $catalogMode = true;
-        $categoryIds = collect(explode(',', (string) request('category', '')))->filter(fn ($id) => ctype_digit($id))->map(fn ($id) => (int) $id)->all();
+        $categoryTokens = collect(explode(',', (string) ($forcedCategory ?? request('category', ''))))
+            ->map(fn ($token): string => trim((string) $token))
+            ->filter()
+            ->values();
+        $categoryIds = $categoryTokens->filter(fn ($token): bool => ctype_digit($token))->map(fn ($token): int => (int) $token)->all();
+        $categorySlugs = $categoryTokens->reject(fn ($token): bool => ctype_digit($token))->all();
+        if ($categorySlugs !== []) {
+            $categoryIds = array_merge($categoryIds, ProductCategory::query()
+                ->where('status', 'published')
+                ->whereHas('translations', fn (Builder $query): Builder => $query->whereIn('lang', [app()->getLocale(), 'id'])->whereIn('slug', $categorySlugs))
+                ->pluck('id')->map(fn ($id): int => (int) $id)->all());
+        }
+        $categoryIds = array_values(array_unique($categoryIds));
         $catalogPage = Product::query()->where('status', 'published')->whereHas('category', fn ($query) => $query->where('status', 'published'))
             ->when($categoryIds !== [], fn ($query) => $query->whereIn('category_id', $categoryIds))
             ->when(request()->filled('q'), fn ($query) => $query->whereHas('translations', fn ($translation) => $translation->where('name', 'like', '%'.request('q').'%')))
@@ -36,7 +54,7 @@ class ProductController extends Controller
             ->when(request()->filled('subcategory'), function ($query): void {
                 $query->where('subcategory', (string) request('subcategory'));
             })
-            ->with(['translations', 'media', 'topLogo', 'bottomLogo'])->orderByRaw('CASE WHEN new_until >= ? THEN 0 ELSE 1 END', [today()->toDateString()])->orderByRaw('CASE WHEN EXISTS (SELECT 1 FROM category_featured_products WHERE category_featured_products.product_id = products.id AND category_featured_products.category_id = products.category_id) THEN 0 ELSE 1 END')->orderBy('category_id')->orderBy('display_order')->orderBy('id')
+            ->with(['translations', 'media', 'topLogo', 'bottomLogo', 'category.translations'])->orderByRaw('CASE WHEN new_until >= ? THEN 0 ELSE 1 END', [today()->toDateString()])->orderByRaw('CASE WHEN EXISTS (SELECT 1 FROM category_featured_products WHERE category_featured_products.product_id = products.id AND category_featured_products.category_id = products.category_id) THEN 0 ELSE 1 END')->orderBy('category_id')->orderBy('display_order')->orderBy('id')
             ->paginate((int) config('cms.products.catalog_per_page', 12))->withQueryString();
         $newProducts = $catalogPage->getCollection()->filter(fn (Product $product): bool => $product->new_until !== null && $product->new_until->gte(today()));
         $subcategories = Product::query()->where('status', 'published')->whereNotNull('subcategory')->where('subcategory', '<>', '')
@@ -51,8 +69,11 @@ class ProductController extends Controller
             ->map(function (ProductCategory $category) use ($catalogPage, $subcategories): array {
                 $products = $catalogPage->getCollection()->where('category_id', $category->id);
 
+                $slug = $this->localizedValue($category->translations, 'slug');
+
                 return [
                     'id' => (string) $category->id,
+                    'slug' => $slug !== '' ? $slug : (string) $category->id,
                     'name' => $this->localizedValue($category->translations, 'name'),
                     'subcategories' => ($subcategories->get($category->id) ?? collect())->pluck('subcategory')->all(),
                     'products' => $products->map(fn (Product $product): array => $this->productCard($product))->all(),
@@ -79,6 +100,7 @@ class ProductController extends Controller
             'catalogMode' => $catalogMode,
             'isFullCatalog' => $isFullCatalog,
             'catalogPage' => $catalogPage,
+            'selectedCategoryIds' => array_map('strval', $categoryIds),
             'seo' => [
                 'title' => $seo?->meta_title ?: 'Produk Kami - Interskala Medika Indonesia',
                 'description' => $seo?->meta_description ?: 'Jelajahi katalog alat kesehatan PT Interskala Medika Indonesia.',
@@ -100,10 +122,13 @@ class ProductController extends Controller
     /** @return array<string, mixed> */
     private function productCard(Product $product): array
     {
+        $categorySlug = $product->category ? $this->localizedValue($product->category->translations, 'slug') : '';
+
         return [
             'name' => $this->localizedValue($product->translations, 'name'),
             'id' => $product->id,
             'category_id' => (string) $product->category_id,
+            'category_slug' => $categorySlug !== '' ? $categorySlug : (string) $product->category_id,
             'is_new' => $product->new_until !== null && $product->new_until->gte(today()),
             'slug' => $this->localizedValue($product->translations, 'slug'),
             'subtitle' => $this->plainText($this->localizedValue($product->translations, 'description')),

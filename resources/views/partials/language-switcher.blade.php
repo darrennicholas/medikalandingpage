@@ -5,7 +5,10 @@
     $languageQuery = request()->getQueryString();
     $detailRecord = $product ?? $item ?? null;
     $detailRoute = request()->route()?->getName();
-    $localizedDetail = $detailRecord && in_array($detailRoute, ['localized.products.show', 'localized.documentation.show', 'localized.news.show'], true) && $detailRecord->relationLoaded('translations');
+    $isProductDetail = $detailRecord instanceof \App\Models\Product;
+    $localizedDetail = $detailRecord && $detailRecord->relationLoaded('translations') && ($isProductDetail
+        ? in_array($detailRoute, ['localized.products.show', 'localized.products.show.nested'], true)
+        : in_array($detailRoute, ['localized.documentation.show', 'localized.news.show'], true));
 @endphp
 <details class="language-switcher" data-language-switcher>
     <summary class="language-switcher__trigger" aria-label="{{ $currentLanguage === 'en' ? 'Change language' : 'Ubah bahasa' }}">
@@ -17,7 +20,22 @@
         @foreach ($availableLanguages as $locale => $label)
             @php
                 $targetTranslation = $localizedDetail ? ($detailRecord->translations->firstWhere('lang', $locale)?->slug ?: $detailRecord->translations->firstWhere('lang', 'id')?->slug) : null;
-                $languageUrl = $targetTranslation ? route($detailRoute, ['locale' => $locale, 'slug' => $targetTranslation]) : url('/'.$locale.$languagePath);
+                $languageUrl = url('/'.$locale.$languagePath);
+                if ($targetTranslation && $localizedDetail) {
+                    $targetRoute = $detailRoute;
+                    $targetParameters = ['locale' => $locale, 'slug' => $targetTranslation];
+                    if ($isProductDetail) {
+                        $categorySlug = $detailRecord->category?->translations->firstWhere('lang', $locale)?->slug
+                            ?: $detailRecord->category?->translations->firstWhere('lang', 'id')?->slug;
+                        if ($categorySlug) {
+                            $targetRoute = 'localized.products.show.nested';
+                            $targetParameters['category'] = $categorySlug;
+                        } else {
+                            $targetRoute = 'localized.products.show';
+                        }
+                    }
+                    $languageUrl = route($targetRoute, $targetParameters);
+                }
             @endphp
             <a class="language-switcher__option {{ $locale === $currentLanguage ? 'is-active' : '' }}"
                href="{{ $languageUrl.($languageQuery ? '?'.$languageQuery : '') }}"

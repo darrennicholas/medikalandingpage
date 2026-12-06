@@ -1192,6 +1192,29 @@ class CmsFsdComplianceTest extends TestCase
         $this->get('/id/dokumentasi/kegiatan/'.$news->id)->assertOk();
     }
 
+    public function test_category_slug_is_used_as_the_public_product_path(): void
+    {
+        $category = ProductCategory::factory()->create(['status' => 'published']);
+        $category->translations()->create(['lang' => 'id', 'name' => 'Drugs Abuse', 'slug' => 'drugs-abusee']);
+        $product = Product::factory()->create(['category_id' => $category->id, 'status' => 'published']);
+        $product->translations()->create(['lang' => 'id', 'name' => 'DOA Panel', 'slug' => 'doa-panel', 'description' => 'Deskripsi']);
+
+        $otherCategory = ProductCategory::factory()->create(['status' => 'published']);
+        $otherCategory->translations()->create(['lang' => 'id', 'name' => 'Rapid Test', 'slug' => 'rapid-test']);
+        $other = Product::factory()->create(['category_id' => $otherCategory->id, 'status' => 'published']);
+        $other->translations()->create(['lang' => 'id', 'name' => 'Rapid Panel', 'slug' => 'rapid-panel', 'description' => 'Deskripsi']);
+
+        $this->get('/id/produk')->assertOk()->assertSee('/id/produk/drugs-abusee');
+        $this->get('/id/produk/drugs-abusee')->assertOk()->assertSee('DOA Panel')->assertDontSee('Rapid Panel');
+        $this->get('/id/produk?category='.$category->id)->assertOk()->assertSee('DOA Panel')->assertDontSee('Rapid Panel');
+
+        $category->translations()->where('lang', 'id')->update(['slug' => 'drugs-abuse-baru']);
+        Cache::store('public')->flush();
+
+        $this->get('/id/produk')->assertOk()->assertSee('/id/produk/drugs-abuse-baru')->assertDontSee('/id/produk/drugs-abusee');
+        $this->get('/id/produk/drugs-abuse-baru')->assertOk()->assertSee('DOA Panel');
+    }
+
     public function test_hero_english_cta_requires_link_when_saving_or_publishing(): void
     {
         $admin = $this->cmsUser('superadmin');

@@ -21,6 +21,7 @@ use App\Models\SocialLink;
 use App\Services\PublicRichText;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -538,9 +539,49 @@ class PublicPageController extends Controller
     public function productDetail(string $locale, string $slug): View
     {
         $language = app()->getLocale();
-        $product = Product::query()->where('status', 'published')->whereHas('category', fn (Builder $query): Builder => $query->where('status', 'published'))
+        $product = $this->findProductBySlug($slug, $language);
+
+        if ($product === null) {
+            $isPublishedCategory = ProductCategory::query()->where('status', 'published')
+                ->whereHas('translations', fn (Builder $query): Builder => $query->where('slug', $slug)->whereIn('lang', [$language, 'id']))
+                ->exists();
+
+            abort_unless($isPublishedCategory, 404);
+
+            return app(ProductController::class)->category($locale, $slug);
+        }
+
+        return $this->productDetailView($product, $language);
+    }
+
+    public function nestedProductDetail(string $locale, string $category, string $slug): View|RedirectResponse
+    {
+        $language = app()->getLocale();
+        $product = $this->findProductBySlug($slug, $language);
+        abort_if($product === null, 404);
+
+        $canonicalCategory = $this->categorySlug($product->category, $language);
+        if ($canonicalCategory !== null && $canonicalCategory !== $category) {
+            return redirect()->route('localized.products.show.nested', [
+                'locale' => $language,
+                'category' => $canonicalCategory,
+                'slug' => $slug,
+            ], 301);
+        }
+
+        return $this->productDetailView($product, $language);
+    }
+
+    private function findProductBySlug(string $slug, string $language): ?Product
+    {
+        return Product::query()->where('status', 'published')->whereHas('category', fn (Builder $query): Builder => $query->where('status', 'published'))
             ->whereHas('translations', fn (Builder $query): Builder => $query->where('slug', $slug)->whereIn('lang', [$language, 'id']))
-            ->with(['translations', 'media', 'topLogo', 'bottomLogo', 'category.translations'])->firstOrFail();
+            ->with(['translations', 'media', 'topLogo', 'bottomLogo', 'category.translations'])
+            ->first();
+    }
+
+    private function productDetailView(Product $product, string $language): View
+    {
         $translation = $this->translation($product->translations, $language);
         $product->setAttribute('public_image_url', $this->mediaUrl($product->media));
         $product->setAttribute('public_image_alt', $this->localizedAltText($product->media, $language));
@@ -548,14 +589,42 @@ class PublicPageController extends Controller
         $product->setAttribute('public_logo_top_url', $this->mediaUrl($product->topLogo));
         $product->setAttribute('public_logo_bottom_url', $this->mediaUrl($product->bottomLogo) ?: asset('images/medika-logo.png'));
 
+        $alternateLanguage = $language === 'id' ? 'en' : 'id';
+        $alternateCategory = $this->categorySlug($product->category, $alternateLanguage);
+        $canonicalCategory = $this->categorySlug($product->category, $language);
+        $productSlug = $translation?->slug ?: $product->translations->firstWhere('lang', 'id')?->slug;
+
         return view('public-detail', [
             'kind' => 'product',
             'product' => $product,
             'translation' => $translation,
             'language' => $language,
             'footer' => $this->footerData($language),
-            'seo' => $this->detailSeo($product->translations, $translation?->name ?? 'Produk', $translation?->description ?? '', 'products.show', $product->media),
+            'seo' => $this->detailSeo(
+                $product->translations,
+                $translation?->name ?? 'Produk',
+                $translation?->description ?? '',
+                $alternateCategory ? 'products.show.nested' : 'products.show',
+                $product->media,
+                $alternateCategory ? ['category' => $alternateCategory] : [],
+                $canonicalCategory && $productSlug
+                    ? route('localized.products.show.nested', ['locale' => $language, 'category' => $canonicalCategory, 'slug' => $productSlug])
+                    : null,
+            ),
         ]);
+    }
+
+    private function categorySlug(?ProductCategory $category, string $language): ?string
+    {
+        if ($category === null) {
+            return null;
+        }
+
+        $translation = $category->translations->firstWhere('lang', $language)
+            ?? $category->translations->firstWhere('lang', 'id');
+        $slug = $translation?->slug;
+
+        return filled($slug) ? (string) $slug : null;
     }
 
     /** @return Collection<string, array<string, mixed>> */
@@ -631,7 +700,7 @@ class PublicPageController extends Controller
         return $selected;
     }
 
-    private function detailSeo(Collection $translations, string $title, string $description, string $route, ?object $image): array
+    private function detailSeo(Collection $translations, string $title, string $description, string $route, ?object $image, array $routeParameters = [], ?string $canonical = null): array
     {
         $other = app()->getLocale() === 'id' ? 'en' : 'id';
         $alternate = $this->translation($translations, $other);
@@ -639,10 +708,12 @@ class PublicPageController extends Controller
         return [
             'title' => $title,
             'description' => mb_substr(trim(strip_tags($description)), 0, 160),
-            'canonical' => request()->url(),
+            'canonical' => $canonical ?? request()->url(),
             'robots_index' => true,
             'og_image' => $this->mediaUrl($image),
-            'alternate' => $alternate?->slug ? route('localized.'.$route, ['locale' => $other, 'slug' => $alternate->slug]) : null,
+            'alternate' => $alternate?->slug
+                ? route('localized.'.$route, array_merge(['locale' => $other, 'slug' => $alternate->slug], $routeParameters))
+                : null,
         ];
     }
 

@@ -975,6 +975,29 @@ const submitContentForm = async (form, event) => {
             }));
         });
         await showSweetAlert({ icon: 'success', title: 'Perubahan tersimpan', text: result.message || 'Konten berhasil disimpan.' });
+        if (submitButton?.dataset.saveStatus === 'draft') {
+            if (!isEditing && result.data?.id) {
+                form.dataset.isEditing = '1';
+                if (resource !== 'content-blocks') {
+                    endpoint = `${endpoint}/${result.data.id}`;
+                    window.history.replaceState({}, '', `/admin/content/${resource}/${result.data.id}/edit`);
+                }
+                form.dataset.apiUrl = endpoint;
+            }
+            if (result.meta) {
+                for (const name of ['expected_version', 'expected_updated_at']) {
+                    let field = form.querySelector(`[name="${name}"]`);
+                    if (!field && result.meta[name]) {
+                        field = document.createElement('input');
+                        field.type = 'hidden';
+                        field.name = name;
+                        form.append(field);
+                    }
+                    if (field && result.meta[name]) field.value = result.meta[name];
+                }
+            }
+            return;
+        }
         window.location.assign(form.dataset.redirectUrl || `/admin/content/${resource}`);
     } catch (error) {
         showError(errors, error.message);
@@ -1162,7 +1185,7 @@ document.querySelectorAll('[data-certificate-batch]').forEach((form) => {
                 }
             });
             await showSweetAlert({ icon: 'success', title: 'Sertifikat tersimpan', text: `${savedCount} sertifikat berhasil disimpan${status === 'published' ? ' dan diterbitkan' : ' sebagai draft'}.` });
-            window.location.assign(form.dataset.redirectUrl);
+            if (status !== 'draft') window.location.assign(form.dataset.redirectUrl);
         } catch (error) {
             const partialProgress = savedCount > 0 ? `${savedCount} item sudah tersimpan. ` : '';
             showError(errors, `${partialProgress}${error.message}`);
