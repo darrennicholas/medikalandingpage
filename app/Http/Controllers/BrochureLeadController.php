@@ -135,6 +135,6 @@ class BrochureLeadController extends Controller
 
     private function ensureAvailable(Product $product): void
     {
-        abort_unless($product->status === 'published' && $product->category?->status === 'published' && filled($product->brochure_path), 404);
+        abort_unless($product->status === 'published' && $product->category?->status === 'published' && $product->hasValidBrochure(), 404);
     }
 }

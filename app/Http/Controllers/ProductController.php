@@ -143,7 +143,7 @@ class ProductController extends Controller
             'logo_top' => $this->mediaUrl($product->topLogo),
             'logo_bottom' => $this->mediaUrl($product->bottomLogo),
             'buy_url' => $product->buy_url,
-            'brochure_url' => $product->brochure_path ? route('localized.brochure.request', ['locale' => app()->getLocale(), 'product' => $product->id]) : null,
+            'brochure_url' => $product->hasValidBrochure() ? route('localized.brochure.request', ['locale' => app()->getLocale(), 'product' => $product->id]) : null,
             'subcategory' => $product->subcategory ?? '',
         ];
     }

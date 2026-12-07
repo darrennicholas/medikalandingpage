@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
 {
@@ -54,5 +55,34 @@ class Product extends Model
     {
         return $this->belongsToMany(ProductCategory::class, 'category_featured_products', 'product_id', 'category_id')
             ->withPivot('display_order');
+    }
+
+    public function brochureStoragePath(): ?string
+    {
+        if (blank($this->brochure_path)) {
+            return null;
+        }
+
+        $path = preg_replace('#^(?:public/)?brochures/#', '', ltrim((string) $this->brochure_path, '/'));
+
+        return $path === null || $path === '' ? null : 'brochures/'.$path;
+    }
+
+    public function hasValidBrochure(): bool
+    {
+        $path = $this->brochureStoragePath();
+        if ($path === null || ! Storage::disk('public')->exists($path)) {
+            return false;
+        }
+
+        $handle = @fopen(Storage::disk('public')->path($path), 'rb');
+        if ($handle === false) {
+            return false;
+        }
+
+        $header = fread($handle, 5);
+        fclose($handle);
+
+        return $header === '%PDF-';
     }
 }
