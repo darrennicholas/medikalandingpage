@@ -1084,17 +1084,11 @@
     text-align: center;
 }
 
-#brochure-preview-pages {
-    display: grid;
-    justify-items: center;
-    gap: 18px;
-}
-
-#brochure-preview-pages img {
+#brochure-preview-frame {
     display: block;
     width: 100%;
-    max-width: 860px;
-    height: auto;
+    height: min(70svh, 900px);
+    border: 0;
     border-radius: 8px;
     background: #fff;
     box-shadow: 0 6px 22px rgb(23 36 59 / 12%);

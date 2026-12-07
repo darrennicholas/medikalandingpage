@@ -1179,7 +1179,17 @@ class AdminResourceController extends Controller
         $record->forceFill(['brochure_path' => $path])->save();
 
         if ($previousPath && $previousPath !== $path && ! str_contains($previousPath, '://')) {
-            Storage::disk('public')->delete($previousPath);
+            $previousStoragePath = preg_replace('#^(?:public/)?brochures/#', '', ltrim($previousPath, '/'));
+            if (filled($previousStoragePath)) {
+                $previousStoredPath = 'brochures/'.$previousStoragePath;
+                $isSharedBrochure = Product::query()->where('id', '<>', $record->getKey())
+                    ->whereIn('brochure_path', [$previousPath, $previousStoredPath, 'public/'.$previousStoredPath])
+                    ->exists();
+
+                if (! $isSharedBrochure) {
+                    $disk->delete($previousStoredPath);
+                }
+            }
         }
     }
 

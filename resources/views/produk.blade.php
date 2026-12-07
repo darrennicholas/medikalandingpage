@@ -216,7 +216,7 @@
                 </div>
                 <div class="brochure-preview" id="brochure-preview" hidden>
                     <p id="brochure-preview-status">{{ app()->getLocale() === 'en' ? 'Loading preview…' : (app()->getLocale() === 'zh' ? '正在加载预览…' : 'Memuat pratinjau…') }}</p>
-                    <div id="brochure-preview-pages"></div>
+                    <iframe id="brochure-preview-frame" title="Pratinjau brosur" loading="lazy"></iframe>
                 </div>
             </div>
         </div>

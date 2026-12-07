@@ -373,7 +373,7 @@ if (brochureModal) {
     const choice = brochureModal.querySelector('#brochure-choice');
     const preview = brochureModal.querySelector('#brochure-preview');
     const previewStatus = brochureModal.querySelector('#brochure-preview-status');
-    const previewPages = brochureModal.querySelector('#brochure-preview-pages');
+    const previewFrame = brochureModal.querySelector('#brochure-preview-frame');
     const previewButton = brochureModal.querySelector('#brochure-preview-button');
     const requestLink = brochureModal.querySelector('#brochure-request-link');
     const productName = brochureModal.querySelector('#brochure-product-name');
@@ -391,12 +391,11 @@ if (brochureModal) {
     });
     let previousFocus;
     let previewUrl = '';
-    let previewRequest = 0;
 
     const resetModal = () => {
         choice.hidden = false;
         preview.hidden = true;
-        previewPages.replaceChildren();
+        previewFrame.removeAttribute('src');
         previewStatus.hidden = false;
         previewStatus.textContent = messages().loading;
     };
@@ -414,44 +413,26 @@ if (brochureModal) {
 
     const closeModal = () => {
         brochureModal.hidden = true;
-        previewRequest += 1;
         document.body.classList.remove('modal-open');
         previousFocus?.focus();
     };
 
-    const showPreview = async () => {
+    const showPreview = () => {
         if (!previewUrl) return;
 
         choice.hidden = true;
         preview.hidden = false;
-        previewPages.replaceChildren();
         previewStatus.hidden = false;
         previewStatus.textContent = messages().loading;
-        const request = ++previewRequest;
-
-        try {
-            const response = await fetch(previewUrl, { headers: { Accept: 'application/json' } });
-            if (!response.ok) throw new Error('preview');
-
-            const data = await response.json();
-            if (request !== previewRequest) return;
-
-            const pages = Array.isArray(data.pages) ? data.pages : [];
-            if (pages.length === 0) throw new Error('empty');
-
-            pages.forEach((page, index) => {
-                const image = document.createElement('img');
-                image.src = page.url;
-                image.alt = messages().page(Number(page.number) || index + 1);
-                image.loading = index === 0 ? 'eager' : 'lazy';
-                previewPages.appendChild(image);
-            });
-            previewStatus.hidden = true;
-        } catch {
-            if (request !== previewRequest) return;
-            previewStatus.textContent = messages().failed;
-        }
+        previewFrame.src = previewUrl;
     };
+
+    previewFrame.addEventListener('load', () => {
+        previewStatus.hidden = true;
+    });
+    previewFrame.addEventListener('error', () => {
+        previewStatus.textContent = messages().failed;
+    });
 
     document.querySelectorAll('[data-brochure-open]').forEach((button) => {
         button.addEventListener('click', () => openModal(button));
