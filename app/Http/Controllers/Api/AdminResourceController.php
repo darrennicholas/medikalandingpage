@@ -1178,6 +1178,12 @@ class AdminResourceController extends Controller
         abort_if($request->file('brochure')->storeAs('brochures/cms', $fileName, 'public') === false, 500, 'Brosur PDF gagal disimpan ke Media Library.');
         $record->forceFill(['brochure_path' => $path])->save();
 
+        try {
+            app(\App\Services\BrochurePreview::class)->render($record);
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+
         if ($previousPath && $previousPath !== $path && ! str_contains($previousPath, '://')) {
             $previousStoragePath = preg_replace('#^(?:public/)?brochures/#', '', ltrim($previousPath, '/'));
             if (filled($previousStoragePath)) {

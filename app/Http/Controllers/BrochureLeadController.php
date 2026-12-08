@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Services\BrochurePreview;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -42,17 +43,43 @@ class BrochureLeadController extends Controller
         return redirect()->route('stored.brochure', ['path' => $path]);
     }
 
-    public function preview(string $locale, Product $product): BinaryFileResponse
+    public function preview(string $locale, Product $product): JsonResponse
     {
         $this->ensureAvailable($product);
 
-        $pdfPath = Storage::disk('public')->path($this->storedBrochurePath($product));
+        $rendered = app(BrochurePreview::class)->render($product);
 
-        return response()->file($pdfPath, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="brochure.pdf"',
+        if ($rendered === null) {
+            return response()->json(['pages' => [], 'message' => 'Pratinjau brosur tidak tersedia.']);
+        }
+
+        $pages = [];
+        foreach ($rendered['files'] as $index => $file) {
+            $pages[] = [
+                'number' => $index + 1,
+                'url' => route('localized.brochure.preview.page', [
+                    'locale' => $locale,
+                    'product' => $product->id,
+                    'key' => $rendered['key'],
+                    'page' => $index + 1,
+                ]),
+            ];
+        }
+
+        return response()->json(['pages' => $pages]);
+    }
+
+    public function previewPage(string $locale, Product $product, string $key, int $page): BinaryFileResponse
+    {
+        $this->ensureAvailable($product);
+
+        $file = app(BrochurePreview::class)->file($product, $key, $page);
+        abort_if($file === null, 404);
+
+        return response()->file($file, [
+            'Content-Type' => mime_content_type($file) ?: 'image/jpeg',
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-store',
+            'Cache-Control' => 'public, max-age=86400',
         ]);
     }
 
@@ -65,13 +92,6 @@ class BrochureLeadController extends Controller
             ->orderByDesc('brochure_leads.id')->paginate(20);
 
         return view('admin.content.brochure-leads', compact('leads'));
-    }
-
-    private function storedBrochurePath(Product $product): string
-    {
-        $path = preg_replace('#^(?:public/)?brochures/#', '', ltrim((string) $product->brochure_path, '/'));
-
-        return 'brochures/'.$path;
     }
 
     private function ensureAvailable(Product $product): void

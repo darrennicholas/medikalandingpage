@@ -89,7 +89,7 @@
                         <span aria-hidden="true"></span>
                     </div>
 
-                    <button class="product-sidebar__category product-sidebar__category--all {{ ! request()->boolean('new') && $selectedCategoryIds === [] ? 'is-active' : '' }}" type="button" data-category-filter="all" aria-pressed="{{ ! request()->boolean('new') && $selectedCategoryIds === [] ? 'true' : 'false' }}" data-i18n="allCategories">{{ app()->getLocale() === 'en' ? 'All Products' : 'Semua Produk' }}</button>
+                    <button class="product-sidebar__category product-sidebar__category--all {{ ! request()->boolean('new') && $selectedCategoryIds === [] && ! request()->filled('subcategory') ? 'is-active' : '' }}" type="button" data-category-filter="all" data-category-url="{{ route('localized.products', ['locale' => app()->getLocale()]) }}" aria-pressed="{{ ! request()->boolean('new') && $selectedCategoryIds === [] && ! request()->filled('subcategory') ? 'true' : 'false' }}" data-i18n="allCategories">{{ app()->getLocale() === 'en' ? 'All Products' : 'Semua Produk' }}</button>
                     @if ($hasNewProducts)<button class="product-sidebar__category product-sidebar__category--parent" type="button" data-category-filter="new-products" data-category-ids="new-products" data-category-title="{{ $newCategoryTitle }}" aria-pressed="{{ request()->boolean('new') ? 'true' : 'false' }}">{{ $newCategoryTitle }}</button>@endif
                     <nav class="product-sidebar__list" aria-label="Pilih kategori produk">
                         @foreach ($sidebarGroups as $groupIndex => $sidebarGroup)
@@ -216,7 +216,7 @@
                 </div>
                 <div class="brochure-preview" id="brochure-preview" hidden>
                     <p id="brochure-preview-status">{{ app()->getLocale() === 'en' ? 'Loading preview…' : (app()->getLocale() === 'zh' ? '正在加载预览…' : 'Memuat pratinjau…') }}</p>
-                    <iframe id="brochure-preview-frame" title="Pratinjau brosur" loading="lazy"></iframe>
+                    <div id="brochure-preview-pages"></div>
                 </div>
             </div>
         </div>

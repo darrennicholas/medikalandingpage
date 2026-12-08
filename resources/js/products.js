@@ -327,6 +327,28 @@ if (document.querySelector('.product-catalog__layout')?.dataset.catalogMode === 
 
     document.querySelectorAll('button[data-category-filter]').forEach((button) => {
         button.addEventListener('click', () => {
+            if (button.dataset.categoryFilter === 'all') {
+                const allUrl = new URL(button.dataset.categoryUrl || window.location.href);
+                const currentUrl = new URL(window.location.href);
+                const isAllView = (currentUrl.pathname === allUrl.pathname || currentUrl.pathname.endsWith('/produk/semua'))
+                    && !currentUrl.searchParams.has('category')
+                    && !currentUrl.searchParams.has('subcategory')
+                    && !currentUrl.searchParams.has('new')
+                    && !currentUrl.searchParams.has('q')
+                    && !currentUrl.searchParams.has('page');
+
+                if (isAllView) {
+                    document.querySelector('#product-categories')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    return;
+                }
+
+                allUrl.search = '';
+                allUrl.hash = 'product-categories';
+                sessionStorage.setItem('skip-public-page-transition', '1');
+                window.location.assign(allUrl);
+                return;
+            }
+
             const categoryUrl = button.dataset.categoryUrl || '';
             if (categoryUrl) {
                 const url = new URL(categoryUrl, window.location.origin);
@@ -337,6 +359,7 @@ if (document.querySelector('.product-catalog__layout')?.dataset.catalogMode === 
                 const search = new URL(window.location.href).searchParams.get('q');
                 if (search) url.searchParams.set('q', search);
                 url.searchParams.delete('page');
+                url.hash = 'product-categories';
                 sessionStorage.setItem('product-catalog-scroll', String(window.scrollY));
                 sessionStorage.setItem('skip-public-page-transition', '1');
                 window.location.assign(url);
@@ -373,11 +396,10 @@ if (brochureModal) {
     const choice = brochureModal.querySelector('#brochure-choice');
     const preview = brochureModal.querySelector('#brochure-preview');
     const previewStatus = brochureModal.querySelector('#brochure-preview-status');
-    const previewFrame = brochureModal.querySelector('#brochure-preview-frame');
+    const previewPages = brochureModal.querySelector('#brochure-preview-pages');
     const previewButton = brochureModal.querySelector('#brochure-preview-button');
     const requestLink = brochureModal.querySelector('#brochure-request-link');
     const productName = brochureModal.querySelector('#brochure-product-name');
-    const closeButton = brochureModal.querySelector('.product-modal__close');
     const isEnglish = () => document.documentElement.lang === 'en';
     const isChinese = () => document.documentElement.lang === 'zh-CN' || document.documentElement.lang === 'zh';
     const messages = () => ({
@@ -391,11 +413,12 @@ if (brochureModal) {
     });
     let previousFocus;
     let previewUrl = '';
+    let previewRequest = 0;
 
     const resetModal = () => {
         choice.hidden = false;
         preview.hidden = true;
-        previewFrame.removeAttribute('src');
+        previewPages.replaceChildren();
         previewStatus.hidden = false;
         previewStatus.textContent = messages().loading;
     };
@@ -413,26 +436,47 @@ if (brochureModal) {
 
     const closeModal = () => {
         brochureModal.hidden = true;
+        previewRequest += 1;
         document.body.classList.remove('modal-open');
         previousFocus?.focus();
     };
 
-    const showPreview = () => {
+    const showPreview = async () => {
         if (!previewUrl) return;
 
         choice.hidden = true;
         preview.hidden = false;
+        previewPages.replaceChildren();
         previewStatus.hidden = false;
         previewStatus.textContent = messages().loading;
-        previewFrame.src = previewUrl;
-    };
+        const request = ++previewRequest;
 
-    previewFrame.addEventListener('load', () => {
-        previewStatus.hidden = true;
-    });
-    previewFrame.addEventListener('error', () => {
-        previewStatus.textContent = messages().failed;
-    });
+        try {
+            const response = await fetch(previewUrl, { headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error('preview');
+
+            const data = await response.json();
+            if (request !== previewRequest) return;
+
+            const pages = Array.isArray(data.pages) ? data.pages : [];
+            if (pages.length === 0) {
+                previewStatus.textContent = data.message || messages().failed;
+                return;
+            }
+
+            pages.forEach((page, index) => {
+                const image = document.createElement('img');
+                image.src = page.url;
+                image.alt = messages().page(Number(page.number) || index + 1);
+                image.loading = index === 0 ? 'eager' : 'lazy';
+                previewPages.appendChild(image);
+            });
+            previewStatus.hidden = true;
+        } catch {
+            if (request !== previewRequest) return;
+            previewStatus.textContent = messages().failed;
+        }
+    };
 
     document.querySelectorAll('[data-brochure-open]').forEach((button) => {
         button.addEventListener('click', () => openModal(button));

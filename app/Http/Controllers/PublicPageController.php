@@ -207,7 +207,7 @@ class PublicPageController extends Controller
             $product = Product::query()->with(['translations', 'media'])->findOrFail($id);
             $product->setAttribute('public_image_url', $this->mediaUrl($product->media));
             $product->setAttribute('public_image_alt', $product->media?->alt_text_id);
-            $product->setAttribute('public_brochure_url', $this->fileUrl($product->brochure_path));
+            $product->setAttribute('public_brochure_url', $product->hasValidBrochure() ? $this->fileUrl($product->brochure_path) : null);
             $data += ['kind' => 'product', 'product' => $product, 'translation' => $this->translation($product->translations, $language)];
         } elseif ($resource === 'documentations') {
             $item = Documentation::query()->with(['translations', 'cover', 'gallery'])->findOrFail($id);
@@ -585,7 +585,7 @@ class PublicPageController extends Controller
         $translation = $this->translation($product->translations, $language);
         $product->setAttribute('public_image_url', $this->mediaUrl($product->media));
         $product->setAttribute('public_image_alt', $this->localizedAltText($product->media, $language));
-        $product->setAttribute('public_brochure_url', $this->fileUrl($product->brochure_path));
+        $product->setAttribute('public_brochure_url', $product->hasValidBrochure() ? $this->fileUrl($product->brochure_path) : null);
         $product->setAttribute('public_logo_top_url', $this->mediaUrl($product->topLogo));
         $product->setAttribute('public_logo_bottom_url', $this->mediaUrl($product->bottomLogo) ?: asset('images/medika-logo.png'));
 

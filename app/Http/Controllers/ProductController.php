@@ -54,7 +54,7 @@ class ProductController extends Controller
             ->when(request()->filled('subcategory'), function ($query): void {
                 $query->where('subcategory', (string) request('subcategory'));
             })
-            ->with(['translations', 'media', 'topLogo', 'bottomLogo', 'category.translations'])->orderByRaw('CASE WHEN new_until >= ? THEN 0 ELSE 1 END', [today()->toDateString()])->orderByRaw('CASE WHEN EXISTS (SELECT 1 FROM category_featured_products WHERE category_featured_products.product_id = products.id AND category_featured_products.category_id = products.category_id) THEN 0 ELSE 1 END')->orderBy('category_id')->orderBy('display_order')->orderBy('id')
+            ->with(['translations', 'media', 'topLogo', 'bottomLogo', 'category.translations'])->orderByRaw('CASE WHEN new_until >= ? THEN 0 ELSE 1 END', [today()->toDateString()])->orderByRaw('CASE WHEN EXISTS (SELECT 1 FROM category_featured_products WHERE category_featured_products.product_id = products.id AND category_featured_products.category_id = products.category_id) THEN 0 ELSE 1 END')->when($categoryIds !== [], fn ($query) => $query->orderBy('category_id'))->orderBy('display_order')->orderBy('id')
             ->paginate((int) config('cms.products.catalog_per_page', 12))->withQueryString();
         $newProducts = $catalogPage->getCollection()->filter(fn (Product $product): bool => $product->new_until !== null && $product->new_until->gte(today()));
         $subcategories = Product::query()->where('status', 'published')->whereNotNull('subcategory')->where('subcategory', '<>', '')

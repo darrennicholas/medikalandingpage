@@ -96,6 +96,11 @@
 .product-catalog {
     max-width: 1440px;
     padding: 96px 20px 80px;
+    scroll-margin-top: 100px;
+}
+
+#product-categories {
+    scroll-margin-top: 110px;
 }
 
 .product-heading {
@@ -1084,11 +1089,17 @@
     text-align: center;
 }
 
-#brochure-preview-frame {
+#brochure-preview-pages {
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+}
+
+#brochure-preview-pages img {
     display: block;
     width: 100%;
-    height: min(70svh, 900px);
-    border: 0;
+    max-width: 860px;
+    height: auto;
     border-radius: 8px;
     background: #fff;
     box-shadow: 0 6px 22px rgb(23 36 59 / 12%);
