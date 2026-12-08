@@ -2191,7 +2191,7 @@ a.public-documentation__card:focus-visible,
 .product-detail__category-name { margin-top: 16px; color: #59677b; font-size: 1rem; }
 .product-detail__actions { display: grid; justify-items: start; gap: 10px; margin-top: 26px; }
 .product-detail__actions-label { color: #59677b; font-size: .95rem; font-weight: 600; }
-.product-detail__brochure { display: inline-flex; min-height: 50px; align-items: center; gap: 9px; padding: 0 20px; border-radius: 8px; background: #173f7d; color: #fff; font-weight: 700; text-decoration: none; transition: background-color .18s ease, transform .18s ease; }
+.product-detail__brochure { display: inline-flex; min-height: 50px; align-items: center; gap: 9px; padding: 0 20px; border: 0; border-radius: 8px; background: #173f7d; color: #fff; cursor: pointer; font: inherit; font-weight: 700; text-decoration: none; transition: background-color .18s ease, transform .18s ease; }
 .product-detail__brochure:hover { transform: translateY(-1px); background: #102f61; }
 .product-detail__brochure:focus-visible { outline: 3px solid #8fb5ff; outline-offset: 3px; }
 .product-detail__brochure .material-symbols-rounded { font-size: 21px; }

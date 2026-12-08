@@ -914,7 +914,8 @@
     font-weight: 700;
 }
 
-.product-page.modal-open {
+.product-page.modal-open,
+body.modal-open {
     overflow: hidden;
 }
 

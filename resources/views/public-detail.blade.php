@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @include('partials.seo', ['seo' => $seo])
-    @vite(['resources/css/app.css', 'resources/css/documentation.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/css/documentation.css', 'resources/css/products.css', 'resources/js/app.js', 'resources/js/products.js'])
 </head>
 <body>
     <header class="site-header" id="site-header"><div class="site-header__inner">
@@ -89,7 +89,7 @@
                         @if ($product->public_brochure_url)
                             <div class="product-detail__actions">
                                 <span class="product-detail__actions-label">{{ $language === 'en' ? 'Product document' : 'Dokumen produk' }}</span>
-                                <a class="product-detail__brochure" href="{{ route('localized.brochure.request', ['locale' => $language, 'product' => $product->id]) }}"><span class="material-symbols-rounded" aria-hidden="true">picture_as_pdf</span>{{ $language === 'en' ? 'View brochure PDF' : 'Lihat brosur PDF' }}</a>
+                                <button class="product-detail__brochure" type="button" data-brochure-open data-brochure-direct data-brochure-name="{{ $translation?->name }}" data-brochure-request="{{ route('localized.brochure.request', ['locale' => $language, 'product' => $product->id]) }}" data-brochure-preview="{{ route('localized.brochure.preview', ['locale' => $language, 'product' => $product->id]) }}" aria-haspopup="dialog"><span class="material-symbols-rounded" aria-hidden="true">picture_as_pdf</span>{{ $language === 'en' ? 'View brochure PDF' : 'Lihat brosur PDF' }}</button>
                             </div>
                         @endif
                         @if ($translation?->description)
@@ -103,6 +103,9 @@
             </article>
         @endif
     </main>
+
+    @include('partials.brochure-modal')
+
     <footer class="site-footer">@include('partials.site-footer', ['footer' => $footer])</footer>
 </body>
 </html>

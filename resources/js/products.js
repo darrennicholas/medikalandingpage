@@ -400,6 +400,7 @@ if (brochureModal) {
     const previewButton = brochureModal.querySelector('#brochure-preview-button');
     const requestLink = brochureModal.querySelector('#brochure-request-link');
     const productName = brochureModal.querySelector('#brochure-product-name');
+    const closeButton = brochureModal.querySelector('.product-modal__close');
     const isEnglish = () => document.documentElement.lang === 'en';
     const isChinese = () => document.documentElement.lang === 'zh-CN' || document.documentElement.lang === 'zh';
     const messages = () => ({
@@ -429,9 +430,22 @@ if (brochureModal) {
         requestLink.href = button.dataset.brochureRequest || '#';
         resetModal();
         previousFocus = button;
+
+        const directPreview = button.hasAttribute('data-brochure-direct');
+        if (directPreview) {
+            choice.hidden = true;
+            preview.hidden = false;
+        }
+
         brochureModal.hidden = false;
         document.body.classList.add('modal-open');
-        previewButton.focus();
+
+        if (directPreview) {
+            closeButton?.focus();
+            showPreview();
+        } else {
+            previewButton.focus();
+        }
     };
 
     const closeModal = () => {
