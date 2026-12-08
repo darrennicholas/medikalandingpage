@@ -25,7 +25,6 @@ return [
     ],
 
     'brochure' => [
-        'pdftoppm' => env('PDFTOPPM_PATH', 'pdftoppm'),
         'preview_format' => env('BROCHURE_PREVIEW_FORMAT', 'jpeg'),
         'preview_dpi' => 120,
         'preview_max_pages' => 10,
