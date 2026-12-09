@@ -59,6 +59,27 @@ class CmsFsdComplianceTest extends TestCase
             ->assertOk()->assertSee('Subkategori')->assertSee('Drugs of Abuse (DOA)');
     }
 
+    public function test_category_name_can_be_reused_after_the_previous_category_is_deleted(): void
+    {
+        $admin = $this->cmsUser('superadmin');
+        $payload = [
+            'status' => 'published',
+            'display_order' => 1,
+            'translations' => ['id' => ['name' => 'Rapid Test', 'slug' => 'rapid-test']],
+        ];
+
+        $first = $this->actingAs($admin)->postJson('/api/v1/admin/product-categories', $payload)->assertCreated();
+        $this->deleteJson('/api/v1/admin/product-categories/'.$first->json('data.id'))->assertOk();
+
+        $second = $this->actingAs($admin)->postJson('/api/v1/admin/product-categories', $payload)->assertCreated();
+
+        $this->assertDatabaseHas('product_category_translations', [
+            'product_category_id' => $second->json('data.id'),
+            'lang' => 'id',
+            'name' => 'Rapid Test',
+        ]);
+    }
+
     public function test_subcategory_creation_and_assignment_are_scoped_to_category(): void
     {
         $category = ProductCategory::factory()->create(['status' => 'published']);

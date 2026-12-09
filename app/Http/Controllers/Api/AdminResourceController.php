@@ -27,6 +27,7 @@ use App\Models\ProductTranslation;
 use App\Models\SeoMeta;
 use App\Models\SocialLink;
 use App\Services\ActivityLogger;
+use App\Services\BrochurePreview;
 use App\Services\ContentVersion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -702,7 +703,7 @@ class AdminResourceController extends Controller
 
         if ($resource === 'product-categories') {
             foreach (config('cms.content.supported_languages') as $language) {
-                $rules['translations.'.$language.'.name'] = ['nullable', 'string', 'max:80', Rule::unique('product_category_translations', 'name')->where('lang', $language)->ignore($record?->getKey(), 'product_category_id')];
+                $rules['translations.'.$language.'.name'] = ['nullable', 'string', 'max:80', Rule::unique('product_category_translations', 'name')->where('lang', $language)->where(fn ($query) => $query->whereNotIn('product_category_id', ProductCategory::onlyTrashed()->select('id')))->ignore($record?->getKey(), 'product_category_id')];
             }
         }
 
@@ -1179,7 +1180,7 @@ class AdminResourceController extends Controller
         $record->forceFill(['brochure_path' => $path])->save();
 
         try {
-            app(\App\Services\BrochurePreview::class)->render($record);
+            app(BrochurePreview::class)->render($record);
         } catch (\Throwable $exception) {
             report($exception);
         }
